@@ -66,7 +66,7 @@ impl AppPaths {
     fn ensure(&self) -> Result<()> {
         std::fs::create_dir_all(&self.root).with_context(|| {
             format!(
-                "无法创建数据目录 {}。请将程序放在非 C 盘的可写目录，例如 R:\\SCUM Mod Desk，而不是 Program Files。",
+                "无法创建数据目录 {}。请将程序放在可写目录，例如 R:\\SCUM Mod Desk，而不是 Program Files。",
                 self.root.display()
             )
         })?;
@@ -75,7 +75,7 @@ impl AppPaths {
             .join(format!(".write-probe-{}", std::process::id()));
         std::fs::write(&probe, b"ok").with_context(|| {
             format!(
-                "数据目录不可写：{}。请将程序移动到非 C 盘的可写目录。",
+                "数据目录不可写：{}。请将程序移动到可写目录。",
                 self.root.display()
             )
         })?;

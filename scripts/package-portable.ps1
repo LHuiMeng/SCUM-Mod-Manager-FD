@@ -70,7 +70,7 @@ $readme = @(
   "SCUM Mod Desk $Edition"
   ""
   "运行方式："
-  "1. 将整个文件夹放在非 C 盘的可写目录，例如 R:\SCUM Mod Desk。"
+  "1. 将整个文件夹放在可写目录，例如 R:\SCUM Mod Desk。"
   "2. 双击 scum-mod-manager.exe。"
   "3. 所有配置、模组、日志和凭据都会写入此目录下的 app-data。"
   ""

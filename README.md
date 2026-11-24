@@ -16,7 +16,7 @@
 前往 [GitHub Releases](https://github.com/LHuiMeng/SCUM-Mod-Manager-FD/releases/latest)
 下载 Windows x64 安装包或便携包。
 
-程序必须安装到用户可写的非 C 盘目录，例如 `R:\SCUM Mod Desk`。不要安装到
+程序必须安装到用户可写的目录，例如 `R:\SCUM Mod Desk`。不要安装到
 `Program Files`；配置、模组、日志和凭据都会写入程序目录下的 `app-data/`。
 
 ## 预览
@@ -101,9 +101,9 @@ npm run package:portable -- -Edition public
 ```
 
 便携包输出到 `release-output/portable/`。解压后将整个 `SCUM Mod Desk`
-目录放到非 C 盘的可写位置，例如 `R:\SCUM Mod Desk`，再运行
+目录放到可写位置，例如 `R:\SCUM Mod Desk`，再运行
 `scum-mod-manager.exe`。不要放进 `Program Files`，普通用户无法在那里写入
-运行数据。NSIS 安装器同样会拒绝安装到 C 盘。
+运行数据。NSIS 安装器不做盘符限制，但目标目录不可写同样会启动失败。
 
 ### 公开发行版与服务器版
 
