@@ -110,6 +110,25 @@ export function StartupSection({
             onBlur={() => updateLaunchOptions({ port: normalizePort(draft.launchOptions.port) })}
           />
         </label>
+        <label className="setting-args">
+          <span>
+            <b>{t("settings.startup.extraArgs")}</b>
+            <small>{t("settings.startup.extraArgsDetail")}</small>
+          </span>
+          <input
+            className="args-input"
+            value={draft.launchOptions.extraArgs}
+            placeholder="-dx12"
+            spellCheck={false}
+            autoComplete="off"
+            onChange={(event) =>
+              update({
+                launchOptions: { ...draft.launchOptions, extraArgs: event.target.value },
+              })
+            }
+            onBlur={() => updateLaunchOptions({ extraArgs: draft.launchOptions.extraArgs.trim() })}
+          />
+        </label>
       </div>
     </section>
   );

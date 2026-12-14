@@ -354,6 +354,7 @@ let settings: AppSettings = {
     fileOpenLog: true,
     noBattlEye: true,
     port: "7042",
+    extraArgs: "",
   },
   cloud: {
     // 浏览器预览没有后端云源配置，给一个演示线路，否则云端页永远停在「尚未配置云源」。

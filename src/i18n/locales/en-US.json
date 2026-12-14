@@ -500,6 +500,8 @@
   "settings.startup.autoMergeConflictsDetail": "Reuse the merge cache at launch; turn this off to merge manually from the Conflicts tab",
   "settings.startup.port": "Server port",
   "settings.startup.portDetail": "Used only when launching the server",
+  "settings.startup.extraArgs": "Extra launch arguments",
+  "settings.startup.extraArgsDetail": "Appended as-is to the end of the launch command, e.g. -dx12. Separate arguments with spaces and quote values that contain spaces",
   "settings.appearance.title": "Appearance",
   "settings.appearance.note": "Same layout, different materials",
   "settings.appearance.light": "Warm paper",

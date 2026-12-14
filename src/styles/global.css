@@ -3689,6 +3689,20 @@ body.is-row-dragging {
   flex: 0 0 auto;
 }
 
+/* 额外启动参数：整行铺开，输入框给命令行留足长度。 */
+.setting-switches > label.setting-args {
+  grid-column: 1 / -1;
+  gap: 18px;
+}
+
+.settings-group .args-input {
+  width: 320px;
+  min-width: 200px;
+  flex: 1 1 320px;
+  max-width: 420px;
+  font-variant-ligatures: none;
+}
+
 .theme-options {
   display: grid;
   grid-template-columns: 1fr 1fr;

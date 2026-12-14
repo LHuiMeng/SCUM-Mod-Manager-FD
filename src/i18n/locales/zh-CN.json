@@ -500,6 +500,8 @@
   "settings.startup.autoMergeConflictsDetail": "启动时复用融合缓存；关闭后需在「冲突模组」标签手动融合",
   "settings.startup.port": "服务端端口",
   "settings.startup.portDetail": "仅启动服务端时使用",
+  "settings.startup.extraArgs": "额外启动参数",
+  "settings.startup.extraArgsDetail": "原样追加到启动命令末尾，例如 -dx12；含空格的值用引号包起来，多个参数用空格分隔",
   "settings.appearance.title": "外观",
   "settings.appearance.note": "同一布局，不同材质",
   "settings.appearance.light": "暖纸亮色",

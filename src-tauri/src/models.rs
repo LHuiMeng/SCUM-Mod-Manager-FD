@@ -25,6 +25,9 @@ pub struct LaunchOptions {
     #[serde(alias = "noBattlEye", alias = "no_battl_eye")]
     pub no_battl_eye: bool,
     pub port: String,
+    /// 用户自行追加的启动参数（原样拼到内置参数之后），例如 `-dx12`。
+    #[serde(alias = "extra_args")]
+    pub extra_args: String,
 }
 
 impl Default for LaunchOptions {
@@ -35,9 +38,52 @@ impl Default for LaunchOptions {
             file_open_log: false,
             no_battl_eye: true,
             port: "7042".to_string(),
+            extra_args: String::new(),
         }
     }
 }
+
+/// 把自由文本拆成独立 argv 项：空白分隔，成对引号内的空白保留（引号本身不传给游戏）。
+/// 参数直接作为 argv 交给 `Command::args`，不经过 shell，所以不做转义或黑名单。
+pub fn split_extra_args(raw: &str) -> Vec<String> {
+    let mut tokens: Vec<String> = Vec::new();
+    let mut current = String::new();
+    let mut in_token = false;
+    let mut quote: Option<char> = None;
+    for ch in raw.chars() {
+        if ch == '\0' {
+            continue;
+        }
+        match quote {
+            Some(active) => {
+                if ch == active {
+                    quote = None;
+                } else {
+                    current.push(ch);
+                }
+            }
+            None => {
+                if ch == '"' || ch == '\'' {
+                    quote = Some(ch);
+                    in_token = true;
+                } else if ch.is_whitespace() {
+                    if in_token {
+                        tokens.push(std::mem::take(&mut current));
+                        in_token = false;
+                    }
+                } else {
+                    current.push(ch);
+                    in_token = true;
+                }
+            }
+        }
+    }
+    if in_token {
+        tokens.push(current);
+    }
+    tokens
+}
+
 impl LaunchOptions {
     pub fn build_args(&self, is_server: bool, has_pak_mods: bool) -> Vec<String> {
         let mut args = Vec::new();
@@ -57,6 +103,15 @@ impl LaunchOptions {
                 if port > 0 {
                     args.push(format!("-port={port}"));
                 }
+            }
+        }
+        // 自定义参数排在最后：同名参数只保留一份，避免界面开关与手填项重复。
+        for arg in split_extra_args(&self.extra_args) {
+            if !args
+                .iter()
+                .any(|existing| existing.eq_ignore_ascii_case(&arg))
+            {
+                args.push(arg);
             }
         }
         args
@@ -656,7 +711,7 @@ pub struct LocaleBundle {
 
 #[cfg(test)]
 mod tests {
-    use super::{ConflictGroup, ConflictOwner, LaunchOptions};
+    use super::{split_extra_args, ConflictGroup, ConflictOwner, LaunchOptions};
 
     #[test]
     fn client_args_include_pak_compatibility_flags() {
@@ -665,6 +720,7 @@ mod tests {
             file_open_log: false,
             no_battl_eye: false,
             port: "7042".to_string(),
+            extra_args: String::new(),
         };
         assert_eq!(
             options.build_args(false, true),
@@ -679,8 +735,84 @@ mod tests {
             file_open_log: false,
             no_battl_eye: false,
             port: "7777".to_string(),
+            extra_args: String::new(),
         };
         assert_eq!(options.build_args(true, false), vec!["-log", "-port=7777"]);
+    }
+
+    #[test]
+    fn empty_extra_args_leave_built_in_arguments_untouched() {
+        let options = LaunchOptions::default();
+        assert_eq!(
+            options.build_args(false, false),
+            vec!["-nobattleye"],
+            "默认配置必须和加这个字段之前完全一致"
+        );
+    }
+
+    #[test]
+    fn extra_args_are_appended_after_built_in_flags() {
+        let options = LaunchOptions {
+            extra_args: "-dx12  -novsync".to_string(),
+            ..LaunchOptions::default()
+        };
+        assert_eq!(
+            options.build_args(false, true),
+            vec!["-fileopenlog", "-nobattleye", "-dx12", "-novsync"]
+        );
+    }
+
+    #[test]
+    fn extra_args_quotes_keep_spaces_and_drop_the_quote_characters() {
+        assert_eq!(
+            split_extra_args(r#"-UserDir="C:\My Games\SCUM" -dx12"#),
+            vec![
+                r"-UserDir=C:\My Games\SCUM".to_string(),
+                "-dx12".to_string()
+            ]
+        );
+        assert_eq!(
+            split_extra_args("  -a\t-b\n"),
+            vec!["-a".to_string(), "-b".to_string()]
+        );
+        // 未闭合的引号按到文本末尾，不丢参数。
+        assert_eq!(
+            split_extra_args(r#"-name="unfinished"#),
+            vec![r"-name=unfinished".to_string()]
+        );
+    }
+
+    #[test]
+    fn duplicate_extra_args_are_folded() {
+        let options = LaunchOptions {
+            log: true,
+            extra_args: "-log -LOG -dx12 -dx12".to_string(),
+            ..LaunchOptions::default()
+        };
+        assert_eq!(
+            options.build_args(false, false),
+            vec!["-log", "-nobattleye", "-dx12"]
+        );
+    }
+
+    #[test]
+    fn extra_args_serialize_as_camel_case() {
+        let options = LaunchOptions {
+            extra_args: "-dx12".to_string(),
+            ..LaunchOptions::default()
+        };
+        let value = serde_json::to_value(&options).unwrap();
+        assert_eq!(value["extraArgs"], "-dx12");
+    }
+
+    #[test]
+    fn legacy_config_without_extra_args_still_loads() {
+        let raw = r#"{"log":true,"fileOpenLog":true,"noBattlEye":false,"port":"7100"}"#;
+        let options: LaunchOptions = serde_json::from_str(raw).unwrap();
+        assert_eq!(options.extra_args, "");
+        assert!(options
+            .build_args(false, false)
+            .contains(&"-log".to_string()));
     }
 
     #[test]

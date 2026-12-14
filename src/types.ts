@@ -59,6 +59,8 @@ export interface LaunchOptions {
   fileOpenLog: boolean;
   noBattlEye: boolean;
   port: string;
+  /** 用户自行追加的启动参数（原样拼到内置参数之后），例如 -dx12。 */
+  extraArgs: string;
 }
 
 export interface CloudSettings {

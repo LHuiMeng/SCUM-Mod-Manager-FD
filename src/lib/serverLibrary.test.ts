@@ -71,6 +71,7 @@ const base: LibrarySnapshot = {
       fileOpenLog: true,
       noBattlEye: true,
       port: "7042",
+      extraArgs: "",
     },
     cloud: { baseUrls: [], activeBaseUrl: "", maxDownloadSegments: 16 },
     sftpAccounts: [],

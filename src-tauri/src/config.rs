@@ -283,10 +283,27 @@ fn same_path(left: &Path, right: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{load_settings, load_settings_with_cloud_defaults};
+    use super::{load_settings, load_settings_with_cloud_defaults, save_settings};
     use crate::test_support::TempRoot;
     use serde_json::json;
     use std::fs;
+
+    #[test]
+    fn extra_launch_arguments_survive_a_save_load_round_trip() {
+        let temp = TempRoot::new("config-extra-args");
+        let paths = temp.paths();
+        let mut settings = crate::models::AppSettings::default();
+        settings.launch_options.extra_args = "-dx12 -novsync".to_string();
+
+        save_settings(&paths, &settings).unwrap();
+        let reloaded = load_settings(&paths).unwrap();
+
+        assert_eq!(reloaded.launch_options.extra_args, "-dx12 -novsync");
+        assert_eq!(
+            reloaded.launch_options.build_args(false, false),
+            vec!["-nobattleye", "-dx12", "-novsync"]
+        );
+    }
 
     #[test]
     fn normalizes_theme_and_cloud_source_urls() {
