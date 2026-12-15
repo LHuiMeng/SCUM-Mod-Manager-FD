@@ -530,6 +530,8 @@
   "update.publishedAt": "Published {date}",
   "update.signedOnly": "Only signature-matching builds install",
   "update.note": "The installer is verified before launch. Keep the app closed during installation.",
+  "update.manualDownload": "Open download page",
+  "update.manualDownloadNote": "If automatic updates are unavailable, download the installer manually.",
   "update.status.checking": "Reading the signed update manifest",
   "update.status.unconfigured": "This build has no update channel; release builds enable it automatically",
   "update.status.errorFallback": "Update check failed",

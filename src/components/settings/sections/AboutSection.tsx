@@ -9,6 +9,7 @@ interface AboutSectionProps {
   updatePhase: AppUpdatePhase;
   updateProgress: AppUpdateProgress | null;
   updateError: string | null;
+  manualDownloadUrl: string | null;
   onCheckUpdate: () => void;
   onShowUpdate: () => void;
 }
@@ -20,6 +21,7 @@ export function AboutSection({
   updatePhase,
   updateProgress,
   updateError,
+  manualDownloadUrl,
   onCheckUpdate,
   onShowUpdate,
 }: AboutSectionProps) {
@@ -31,6 +33,7 @@ export function AboutSection({
         phase={updatePhase}
         progress={updateProgress}
         error={updateError}
+        manualDownloadUrl={manualDownloadUrl}
         onCheck={onCheckUpdate}
         onShowDetails={onShowUpdate}
       />

@@ -691,6 +691,7 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         secretsPath: "W:/hermes/SCUM_Mod_Desk_v3/app-data/secrets",
         platform: "browser-preview",
         edition: "server",
+        updateManualUrl: "https://github.com/LHuiMeng/SCUM-Mod-Manager-FD/releases/latest",
       } as AppInfo as T;
     case "check_app_update":
       return {

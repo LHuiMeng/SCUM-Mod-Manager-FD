@@ -835,6 +835,7 @@ impl AppState {
             secrets_path: path_string(&self.paths.secrets),
             platform: std::env::consts::OS.to_string(),
             edition: edition::label(edition::current()).to_string(),
+            update_manual_url: crate::app_update::manual_download_url(edition::current()),
         }
     }
 

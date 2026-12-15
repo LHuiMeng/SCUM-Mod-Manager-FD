@@ -2270,6 +2270,7 @@ function LocalizedApp() {
               updatePhase={updatePhase}
               updateProgress={updateProgress}
               updateError={updateError}
+              updateManualUrl={appInfo?.updateManualUrl ?? null}
               onCheckUpdate={() => void checkForUpdate(false)}
               onShowUpdate={() => setUpdateDialogOpen(true)}
             />
@@ -2433,6 +2434,7 @@ function LocalizedApp() {
           phase={updatePhase}
           progress={updateProgress}
           error={updateError}
+          manualDownloadUrl={appInfo?.updateManualUrl ?? null}
           onClose={() => setUpdateDialogOpen(false)}
           onInstall={() => void handleInstallUpdate()}
         />

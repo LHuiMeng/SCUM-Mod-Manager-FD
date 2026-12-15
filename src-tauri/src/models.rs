@@ -671,6 +671,8 @@ pub struct AppInfo {
     pub secrets_path: String,
     pub platform: String,
     pub edition: String,
+    /// 当前通道的手动下载页。断网、通道未配置时也要能给出下载入口。
+    pub update_manual_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

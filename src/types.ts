@@ -381,6 +381,7 @@ export interface AppInfo {
   secretsPath: string;
   platform: string;
   edition: AppEdition;
+  updateManualUrl: string | null;
 }
 
 export interface LocaleBundle {

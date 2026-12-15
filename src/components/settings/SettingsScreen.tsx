@@ -40,6 +40,7 @@ interface SettingsScreenProps {
   updatePhase: AppUpdatePhase;
   updateProgress: AppUpdateProgress | null;
   updateError: string | null;
+  updateManualUrl: string | null;
   onCheckUpdate: () => void;
   onShowUpdate: () => void;
 }
@@ -81,6 +82,7 @@ export function SettingsScreen({
   updatePhase,
   updateProgress,
   updateError,
+  updateManualUrl,
   onCheckUpdate,
   onShowUpdate,
 }: SettingsScreenProps) {
@@ -186,6 +188,7 @@ export function SettingsScreen({
               updatePhase={updatePhase}
               updateProgress={updateProgress}
               updateError={updateError}
+              manualDownloadUrl={updateManualUrl}
               onCheckUpdate={onCheckUpdate}
               onShowUpdate={onShowUpdate}
             />

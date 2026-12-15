@@ -1,6 +1,7 @@
 import type { AppUpdateInfo, AppUpdatePhase, AppUpdateProgress } from "../../types";
 import { useI18n } from "../../i18n";
 import { formatBytes, formatDate } from "../../lib/format";
+import { openExternalUrl } from "../../lib/links";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Modal } from "../ui/Modal";
@@ -10,6 +11,7 @@ interface UpdateDialogProps {
   phase: AppUpdatePhase;
   progress: AppUpdateProgress | null;
   error: string | null;
+  manualDownloadUrl: string | null;
   onClose: () => void;
   onInstall: () => void;
 }
@@ -19,6 +21,7 @@ export function UpdateDialog({
   phase,
   progress,
   error,
+  manualDownloadUrl,
   onClose,
   onInstall,
 }: UpdateDialogProps) {
@@ -42,6 +45,15 @@ export function UpdateDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             {t("update.dialog.later")}
           </Button>
+          {manualDownloadUrl ? (
+            <Button
+              variant="ghost"
+              onClick={() => void openExternalUrl(manualDownloadUrl)}
+              disabled={busy}
+            >
+              {t("update.manualDownload")}
+            </Button>
+          ) : null}
           <Button
             variant="primary"
             icon="download"

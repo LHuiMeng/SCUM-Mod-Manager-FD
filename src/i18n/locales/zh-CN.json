@@ -530,6 +530,8 @@
   "update.publishedAt": "发布于 {date}",
   "update.signedOnly": "仅安装签名匹配的版本",
   "update.note": "安装包会校验签名后再启动系统安装程序，安装期间请保持应用关闭。",
+  "update.manualDownload": "前往下载页",
+  "update.manualDownloadNote": "自动更新不可用时，可以手动下载安装包。",
   "update.status.checking": "正在读取签名更新清单",
   "update.status.unconfigured": "当前构建未配置更新通道，发布版会自动启用",
   "update.status.errorFallback": "检查更新失败",

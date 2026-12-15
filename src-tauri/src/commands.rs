@@ -501,6 +501,11 @@ pub async fn install_app_update(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<InstallUpdateResult, String> {
+    // 静默安装会先退出本进程：游戏在跑时更新会撞上被占用的 ~mods，
+    // 用户看到的是「装失败但程序已经退了」。
+    if state.process_running() {
+        return Err("游戏正在运行，先退出游戏再安装更新".to_string());
+    }
     let config = app_update::resolve_config(state.inner());
     app_update::install(&app, config).await
 }

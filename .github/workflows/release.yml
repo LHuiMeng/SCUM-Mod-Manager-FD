@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  PUBLIC_REPO: LHuiMeng/SCUM-Mod-Manager-FD
+
+jobs:
+  publish-public:
+    name: build + sign + publish public edition
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: 校验 tag 与版本号一致
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $conf = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($version -ne $conf) { throw "package.json=$version 与 tauri.conf.json=$conf 不一致" }
+          if ("v$version" -ne "${{ github.ref_name }}") { throw "tag=${{ github.ref_name }} 与版本 v$version 不一致" }
+          if (-not "${{ vars.UPDATE_ENDPOINT }}".StartsWith("https://")) { throw "变量 UPDATE_ENDPOINT 未配置" }
+          if (-not "${{ vars.UPDATE_DOWNLOAD_BASE }}".StartsWith("https://")) { throw "变量 UPDATE_DOWNLOAD_BASE 未配置" }
+          if ("${{ secrets.UPDATE_PUBLIC_KEY }}" -eq "") { throw "secret UPDATE_PUBLIC_KEY 未配置" }
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: 构建并签名 public edition
+        shell: pwsh
+        env:
+          SCUM_EDITION: public
+          SCUM_UPDATE_ENDPOINT: ${{ vars.UPDATE_ENDPOINT }}
+          SCUM_UPDATE_PUBLIC_KEY: ${{ secrets.UPDATE_PUBLIC_KEY }}
+          SCUM_UPDATE_MANUAL_URL: ${{ vars.UPDATE_MANUAL_URL }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrEmpty($env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD)) {
+            Remove-Item Env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD -ErrorAction SilentlyContinue
+          }
+          # bundler 用配置里的 pubkey 校验刚生成的 .sig；这里从 secret 写入临时 overlay，
+          # 保证换钥只需要改 secret，不用改仓库里的 tauri.conf.json。
+          $overlay = Join-Path ([IO.Path]::GetTempPath()) "scum-updater-public.json"
+          $overlayJson = @{ plugins = @{ updater = @{ pubkey = "${{ secrets.UPDATE_PUBLIC_KEY }}" } } } | ConvertTo-Json -Depth 5
+          [IO.File]::WriteAllText($overlay, $overlayJson, [Text.UTF8Encoding]::new($false))
+          # .sig 只在 createUpdaterArtifacts=true 的配置下产出，两个 config 必须同时给。
+          npm run tauri build -- --config src-tauri/tauri.public.conf.json --config src-tauri/tauri.release.conf.json --config $overlay
+          if ($LASTEXITCODE -ne 0) { throw "Tauri 构建失败" }
+
+      - name: 生成 latest.json 与校验和
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-output | Out-Null
+          $installer = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter "*_$($env:VERSION)_x64-setup.exe" -File |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $installer) { throw "未找到 $env:VERSION 的 NSIS 安装包" }
+          if (-not (Test-Path "$($installer.FullName).sig")) { throw "未生成 .sig，检查 createUpdaterArtifacts" }
+          node scripts/latest-json.mjs `
+            --version $env:VERSION `
+            --download-base "${{ vars.UPDATE_DOWNLOAD_BASE }}" `
+            --asset-path "v$($env:VERSION)/$($installer.Name)" `
+            --notes-file release-notes.md `
+            --installer $installer.FullName `
+            --out release-output/latest.json
+          if ($LASTEXITCODE -ne 0) { throw "latest.json 生成失败" }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $installer.FullName).Hash.ToLower()
+          "$hash  $($installer.Name)" | Set-Content -Encoding ascii release-output/SHA256SUMS.txt
+          "INSTALLER_PATH=$($installer.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: 发布到公开仓库
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          $tag = "v$env:VERSION"
+          gh release create $tag --repo "$env:PUBLIC_REPO" `
+            --title "SCUM Mod Desk $tag" --notes-file release-notes.md `
+            release-output/latest.json release-output/SHA256SUMS.txt
+          if ($LASTEXITCODE -ne 0) { throw "release 创建失败" }
+          gh release upload $tag --repo "$env:PUBLIC_REPO" --clobber `
+            "$env:INSTALLER_PATH" "$env:INSTALLER_PATH.sig"
+          if ($LASTEXITCODE -ne 0) { throw "安装包上传失败" }

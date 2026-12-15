@@ -16,19 +16,59 @@ pub struct UpdateConfig {
 }
 
 pub fn resolve_config(state: &AppState) -> Option<UpdateConfig> {
-    let runtime_endpoint = state.secrets.update_endpoint.trim();
-    let runtime_public_key = state.secrets.update_public_key.trim();
-    let endpoint = compiled_or_runtime(option_env!("SCUM_UPDATE_ENDPOINT"), runtime_endpoint);
-    let public_key = compiled_or_runtime(option_env!("SCUM_UPDATE_PUBLIC_KEY"), runtime_public_key);
+    let compiled = (
+        option_env!("SCUM_UPDATE_ENDPOINT"),
+        option_env!("SCUM_UPDATE_PUBLIC_KEY"),
+    );
+    let runtime = (
+        state.secrets.update_endpoint.as_str(),
+        state.secrets.update_public_key.as_str(),
+    );
+    let (endpoint, public_key) = channel_values(crate::edition::current(), compiled, runtime)?;
+    Some(UpdateConfig { endpoint, public_key })
+}
 
+/// 手动下载页。公开版有内置默认地址（GitHub Release 列表），内部版必须编译期注入。
+///
+/// 这条信息不依赖「检查更新」是否成功：设置页在断网、通道未配置时也要能给出下载入口。
+pub fn manual_download_url(edition: crate::edition::Edition) -> Option<String> {
+    let compiled = option_env!("SCUM_UPDATE_MANUAL_URL")
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    match edition {
+        crate::edition::Edition::Public => Some(
+            compiled
+                .unwrap_or("https://github.com/LHuiMeng/SCUM-Mod-Manager-FD/releases/latest")
+                .to_string(),
+        ),
+        crate::edition::Edition::Server => compiled.map(str::to_string),
+    }
+}
+
+/// 公开版：编译期注入优先，运行时配置兜底（本地冒烟用）。
+/// 内部版：只认编译期注入。它的安装包里带着 runtime.toml，若据此读 `[update]`，
+/// 一份写成公开地址的配置就会把内部版用户「升级」成另一个产品。
+fn channel_values(
+    edition: crate::edition::Edition,
+    compiled: (Option<&'static str>, Option<&'static str>),
+    runtime: (&str, &str),
+) -> Option<(String, String)> {
+    let (endpoint, public_key) = match edition {
+        crate::edition::Edition::Public => (
+            compiled_or_runtime(compiled.0, runtime.0),
+            compiled_or_runtime(compiled.1, runtime.1),
+        ),
+        crate::edition::Edition::Server => (
+            compiled.0.unwrap_or_default(),
+            compiled.1.unwrap_or_default(),
+        ),
+    };
+    let endpoint = endpoint.trim();
+    let public_key = public_key.trim();
     if endpoint.is_empty() || public_key.is_empty() {
         return None;
     }
-
-    Some(UpdateConfig {
-        endpoint: endpoint.to_string(),
-        public_key: public_key.to_string(),
-    })
+    Some((endpoint.to_string(), public_key.to_string()))
 }
 
 fn compiled_or_runtime<'a>(compiled: Option<&'static str>, runtime: &'a str) -> &'a str {
@@ -194,10 +234,61 @@ fn error_text(error: impl std::fmt::Display) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        compiled_or_runtime, ensure_https_installer, manifest_size, parse_endpoint,
-        rfc3339_from_unix,
+        channel_values, compiled_or_runtime, ensure_https_installer, manifest_size,
+        parse_endpoint, rfc3339_from_unix,
     };
+    use crate::edition::Edition;
     use serde_json::json;
+
+    #[test]
+    fn public_edition_prefers_compiled_values_and_falls_back_to_runtime() {
+        let compiled = (Some("https://ci.example/latest.json"), Some("RWCI"));
+        let runtime = ("https://local.example/latest.json", "RWLOCAL");
+        assert_eq!(
+            channel_values(Edition::Public, compiled, runtime),
+            Some((
+                "https://ci.example/latest.json".to_string(),
+                "RWCI".to_string()
+            ))
+        );
+        assert_eq!(
+            channel_values(Edition::Public, (None, None), runtime),
+            Some((
+                "https://local.example/latest.json".to_string(),
+                "RWLOCAL".to_string()
+            ))
+        );
+    }
+
+    #[test]
+    fn internal_edition_never_reads_runtime_update_config() {
+        // 内部版把 runtime.toml 打进安装包：绝不能据此连到公开通道
+        let runtime = ("https://github.com/public/latest.json", "RWPUBLIC");
+        assert_eq!(channel_values(Edition::Server, (None, None), runtime), None);
+        assert_eq!(
+            channel_values(
+                Edition::Server,
+                (Some("https://intranet.example/latest.json"), Some("RWINT")),
+                runtime
+            ),
+            Some((
+                "https://intranet.example/latest.json".to_string(),
+                "RWINT".to_string()
+            ))
+        );
+    }
+
+    #[test]
+    fn empty_endpoint_or_key_disables_the_channel() {
+        assert_eq!(
+            channel_values(Edition::Public, (Some("  "), Some("RWKEY")), ("", "")),
+            None
+        );
+        assert_eq!(
+            channel_values(Edition::Public, (Some("https://x.example/l"), None), ("", "")),
+            None
+        );
+    }
 
     #[test]
     fn release_configuration_takes_precedence_over_runtime_values() {

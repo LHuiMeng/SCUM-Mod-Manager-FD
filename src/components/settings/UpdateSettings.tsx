@@ -1,6 +1,7 @@
 import type { AppUpdateInfo, AppUpdatePhase, AppUpdateProgress } from "../../types";
 import { useI18n, type Translator } from "../../i18n";
 import { formatBytes, formatDate } from "../../lib/format";
+import { openExternalUrl } from "../../lib/links";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 
@@ -9,6 +10,7 @@ interface UpdateSettingsProps {
   phase: AppUpdatePhase;
   progress: AppUpdateProgress | null;
   error: string | null;
+  manualDownloadUrl: string | null;
   onCheck: () => void;
   onShowDetails: () => void;
 }
@@ -18,6 +20,7 @@ export function UpdateSettings({
   phase,
   progress,
   error,
+  manualDownloadUrl,
   onCheck,
   onShowDetails,
 }: UpdateSettingsProps) {
@@ -89,6 +92,15 @@ export function UpdateSettings({
       <p className="settings-note update-note">
         {t("update.note")}
       </p>
+
+      {manualDownloadUrl && (phase === "unconfigured" || phase === "error") ? (
+        <p className="settings-note update-note update-manual-download">
+          <button type="button" onClick={() => void openExternalUrl(manualDownloadUrl)}>
+            {t("update.manualDownload")}
+          </button>{" "}
+          {t("update.manualDownloadNote")}
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -25,6 +25,10 @@ fn main() {
     }
     println!("cargo:rerun-if-env-changed=SCUM_DISABLE_PACKAGED_CLOUD_SOURCES");
 
+    println!("cargo:rerun-if-env-changed=SCUM_UPDATE_ENDPOINT");
+    println!("cargo:rerun-if-env-changed=SCUM_UPDATE_PUBLIC_KEY");
+    println!("cargo:rerun-if-env-changed=SCUM_UPDATE_MANUAL_URL");
+
     let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR is required");
     let runtime_secrets = Path::new(&manifest_dir)
         .join("..")
