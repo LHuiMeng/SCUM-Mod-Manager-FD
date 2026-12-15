@@ -33,14 +33,18 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDAxNEQ1NkY0NUQ5MjRGQTgKUldTb1Q1SmQ5RlpOQWRYVWpNQ2JxRk8zUEdaeUVYZ09INGQ5MlRkbGtyYmpFLzVJbjVSSG1tNTIK",
       "requireSignedVersion": true
     }
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
-    "icon": ["icons/icon.ico"],
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ],
     "resources": [
       "resources/repak.exe",
       "resources/ue4ss_framework.zip"
